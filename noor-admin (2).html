@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Noor Chat — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#060d12;--side:#0d1b22;--panel:#132029;--card:#1a2d38;
+  --accent:#00c896;--accent2:#00a87a;--gold:#f4c430;--danger:#e74c3c;--warn:#f39c12;--info:#3498db;
+  --t1:#eef4f7;--t2:#8ba8b5;--t3:#4a6370;
+  --border:#1e3040;--border2:#2a4255;
+  --font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:var(--font);color:var(--t1)}
+
+/* LOGIN */
+#loginScreen{display:flex;height:100vh;align-items:center;justify-content:center;padding:20px}
+.lcard{background:var(--side);border:1px solid var(--border2);border-radius:20px;padding:36px 28px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;animation:up .4s ease}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.llogo{display:flex;align-items:center;gap:12px}
+.llogo .ico{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--gold),#e67e22);display:flex;align-items:center;justify-content:center;font-size:24px}
+.llogo div h1{font-size:20px;font-weight:800}
+.llogo div p{font-size:11px;color:var(--warn);font-weight:600;letter-spacing:.5px}
+.finput{background:var(--panel);border:1.5px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--t1);font-family:var(--font);font-size:14px;outline:none;transition:border .2s;width:100%}
+.finput:focus{border-color:var(--gold)}
+.finput::placeholder{color:var(--t3)}
+.fbtn{width:100%;padding:13px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--gold),#e67e22);color:#000;font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;transition:all .15s}
+.fbtn:hover{filter:brightness(1.1)}.fbtn:active{transform:scale(.97)}.fbtn:disabled{opacity:.5}
+.lerr{font-size:12px;color:var(--danger);min-height:16px;text-align:center}
+
+/* APP */
+#adminApp{display:none;height:100vh;flex-direction:row}
+#adminApp.on{display:flex}
+
+/* SIDEBAR */
+.sidebar{width:220px;min-width:220px;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sb-logo{padding:18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sb-logo .ico{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#e67e22);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sb-logo span{font-size:14px;font-weight:700;line-height:1.2}
+.sb-logo small{font-size:10px;color:var(--warn);display:block;font-weight:600}
+nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;color:var(--t2);transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--panel);color:var(--t1)}
+.nav-item.active{background:linear-gradient(135deg,rgba(244,196,48,.15),rgba(230,126,34,.1));color:var(--gold);border:1px solid rgba(244,196,48,.2)}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.sb-footer{padding:12px;border-top:1px solid var(--border)}
+.logout-btn{width:100%;padding:9px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--t2);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .15s}
+.logout-btn:hover{background:rgba(231,76,60,.15);color:var(--danger);border-color:rgba(231,76,60,.4)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:14px 22px;background:var(--side);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.topbar h2{font-size:18px;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.badge{background:rgba(231,76,60,.2);color:var(--danger);border:1px solid rgba(231,76,60,.3);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700}
+.badge.green{background:rgba(0,200,150,.15);color:var(--accent);border-color:rgba(0,200,150,.3)}
+.refresh-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--panel);color:var(--t1);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .15s}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.content{flex:1;overflow-y:auto;padding:20px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px}
+.stat-card{background:var(--side);border:1px solid var(--border2);border-radius:14px;padding:18px 16px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:50%;transform:translate(20px,-20px);opacity:.15}
+.stat-card.gold::before{background:var(--gold)}
+.stat-card.green::before{background:var(--accent)}
+.stat-card.blue::before{background:var(--info)}
+.stat-card.red::before{background:var(--danger)}
+.stat-label{font-size:11px;color:var(--t2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.stat-val{font-size:30px;font-weight:800;font-family:var(--mono)}
+.stat-card.gold .stat-val{color:var(--gold)}
+.stat-card.green .stat-val{color:var(--accent)}
+.stat-card.blue .stat-val{color:var(--info)}
+.stat-card.red .stat-val{color:var(--danger)}
+.stat-sub{font-size:11px;color:var(--t3)}
+
+/* TABLES */
+.section{background:var(--side);border:1px solid var(--border2);border-radius:14px;overflow:hidden;margin-bottom:18px}
+.section-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--panel)}
+.section-head h3{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.section-body{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;background:var(--panel);border-bottom:1px solid var(--border)}
+td{padding:10px 16px;border-bottom:1px solid var(--border);color:var(--t1);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.av-sm{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.user-cell{display:flex;align-items:center;gap:10px}
+.online-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:4px}
+.offline-dot{width:8px;height:8px;border-radius:50%;background:var(--t3);display:inline-block;margin-right:4px}
+.code-tag{background:var(--panel);border:1px solid var(--border2);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:11px;color:var(--accent)}
+.action-btn{padding:5px 10px;border-radius:6px;border:none;font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-view{background:rgba(52,152,219,.2);color:var(--info);border:1px solid rgba(52,152,219,.3)}
+.btn-view:hover{background:rgba(52,152,219,.35)}
+.btn-del{background:rgba(231,76,60,.2);color:var(--danger);border:1px solid rgba(231,76,60,.3)}
+.btn-del:hover{background:rgba(231,76,60,.35)}
+.btn-ban{background:rgba(243,156,18,.2);color:var(--warn);border:1px solid rgba(243,156,18,.3)}
+.btn-ban:hover{background:rgba(243,156,18,.35)}
+
+/* MESSAGE VIEWER */
+.msg-list{display:flex;flex-direction:column;gap:8px;padding:14px}
+.msg-item{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.msg-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.msg-from{font-size:12px;font-weight:600;color:var(--accent)}
+.msg-to{font-size:11px;color:var(--t2)}
+.msg-time{font-size:10px;color:var(--t3);font-family:var(--mono)}
+.msg-text{font-size:13px;color:var(--t1);line-height:1.5}
+.msg-media{font-size:12px;color:var(--info);margin-top:4px}
+
+/* BROADCAST */
+.broadcast-box{background:var(--side);border:1px solid var(--border2);border-radius:14px;padding:20px;margin-bottom:18px}
+.broadcast-box h3{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.broadcast-box textarea{width:100%;background:var(--panel);border:1.5px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--t1);font-family:var(--font);font-size:14px;outline:none;resize:none;line-height:1.5;transition:border .2s}
+.broadcast-box textarea:focus{border-color:var(--gold)}
+.broadcast-box textarea::placeholder{color:var(--t3)}
+.bcast-btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.bcast-btn{padding:10px 18px;border-radius:10px;border:none;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+.bcast-btn.send{background:linear-gradient(135deg,var(--gold),#e67e22);color:#000}
+.bcast-btn.send:hover{filter:brightness(1.1)}
+.bcast-btn.cancel{background:var(--panel);color:var(--t1);border:1px solid var(--border2)}
+
+/* CHAT VIEWER MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.modal{background:var(--side);border:1px solid var(--border2);border-radius:18px;padding:0;width:100%;max-width:500px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;animation:up .3s ease}
+.modal-head{padding:16px 20px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--t2);font-size:22px;cursor:pointer;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.modal-close:hover{background:var(--border2)}
+.modal-body{flex:1;overflow-y:auto;padding:14px}
+.modal-body::-webkit-scrollbar{width:3px}
+.modal-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* SEARCH */
+.search-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search-input{flex:1;min-width:160px;background:var(--panel);border:1.5px solid var(--border2);border-radius:10px;padding:9px 14px;color:var(--t1);font-family:var(--font);font-size:13px;outline:none;transition:border .2s}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--t3)}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border2);color:var(--t1);font-size:13px;padding:10px 20px;border-radius:50px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9999;white-space:nowrap;max-width:90vw;text-align:center;font-weight:500}
+#toast.show{opacity:1}
+
+/* EMPTY */
+.empty{padding:40px;text-align:center;color:var(--t3);font-size:13px}
+.empty .icon{font-size:36px;opacity:.3;margin-bottom:10px}
+
+/* MOBILE */
+@media(max-width:640px){
+  .sidebar{width:60px;min-width:60px}
+  .sb-logo span,.sb-logo small,.nav-item span{display:none}
+  .nav-item{justify-content:center;padding:12px}
+  .nav-item .icon{width:auto}
+  .sb-footer{padding:8px}
+  .logout-btn{font-size:0;padding:10px}
+  .logout-btn::before{content:'🚪';font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="lcard">
+    <div class="llogo">
+      <div class="ico">👑</div>
+      <div>
+        <h1>Admin Panel</h1>
+        <p>NOOR CHAT</p>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--t2)">Enter your admin email to receive a magic link — no password needed.</p>
+    <input class="finput" id="adEmail" type="email" placeholder="Admin email" autocomplete="email" onkeydown="if(event.key==='Enter')adminLogin()">
+    <button class="fbtn" id="loginBtn" onclick="adminLogin()">Send Magic Link 👑</button>
+    <div class="lerr" id="loginErr"></div>
+    <div id="magicSent" style="display:none;background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.3);border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:24px">📧</div>
+      <p style="font-size:13px;color:var(--accent);font-weight:600;margin-top:6px">Magic link sent!</p>
+      <p style="font-size:12px;color:var(--t2);margin-top:4px">Check your Gmail inbox and tap the link to enter the admin panel.</p>
+    </div>
+    <p style="font-size:11px;color:var(--t3);text-align:center">Only <strong><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="711a100314141c0b10181f101347444931161c10181d5f121e1c">[email&#160;protected]</a></strong> can access this panel.</p>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-logo">
+      <div class="ico">👑</div>
+      <div>
+        <span>Admin<br>Panel</span>
+        <small>NOOR CHAT</small>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">📊</span><span>Dashboard</span></button>
+      <button class="nav-item" onclick="showPage('users',this)"><span class="icon">👥</span><span>Users</span></button>
+      <button class="nav-item" onclick="showPage('messages',this)"><span class="icon">💬</span><span>Messages</span></button>
+      <button class="nav-item" onclick="showPage('broadcast',this)"><span class="icon">📢</span><span>Broadcast</span></button>
+      <button class="nav-item" onclick="showPage('reports',this)"><span class="icon">🚨</span><span>Reports</span></button>
+    </nav>
+    <div class="sb-footer">
+      <button class="logout-btn" onclick="adminLogout()">Log out</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">Dashboard</h2>
+      <div class="topbar-right">
+        <span class="badge green" id="onlineBadge">0 online</span>
+        <span class="badge" id="totalBadge">0 users</span>
+        <button class="refresh-btn" onclick="refreshData()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <div class="empty"><div class="icon">⏳</div>Loading…</div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT VIEWER MODAL -->
+<div class="overlay" id="chatModal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="chatModalTitle">Conversation</h3>
+      <button class="modal-close" onclick="document.getElementById('chatModal').style.display='none'">✕</button>
+    </div>
+    <div class="modal-body" id="chatModalBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ── CONFIG ──
+const SUPA_URL='https://cjuiygvtonmpucjtgjaj.supabase.co';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqdWl5Z3Z0b25tcHVjanRnamFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NTU3MDMsImV4cCI6MjA4OTMzMTcwM30.eZfkVv_qUw-z5xRR8w_lp3RercSpk1rQ7irHZ8s1_uQ';
+// ⚠️ SET YOUR ADMIN EMAIL HERE:
+const ADMIN_EMAIL='kareemzainab658@gmail.com';
+
+const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
+const AVC=['#128C7E','#0a7a60','#8e44ad','#c0392b','#2980b9','#d35400','#16a085','#2c3e50'];
+const avC=s=>{let h=0;for(let c of (s||''))h=(h+c.charCodeAt(0))%AVC.length;return AVC[h]};
+const ini=n=>(n||'??').trim().split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const fmtT=ts=>ts?new Date(ts).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let toastTmr;
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTmr);toastTmr=setTimeout(()=>t.classList.remove('show'),3000)};
+
+let allUsers=[], allMessages=[], currentPage='dashboard', adminUser=null;
+
+// ── AUTO LOGIN FROM MAGIC LINK ──
+sb.auth.onAuthStateChange(async(event,session)=>{
+  if(session?.user){
+    if(session.user.email!==ADMIN_EMAIL){await sb.auth.signOut();return}
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('adminApp').classList.add('on');
+    await refreshData();
+    showPage('dashboard',document.querySelector('.nav-item'));
+  }
+});
+
+// ── LOGIN ──
+async function adminLogin(){
+  const email=document.getElementById('adEmail').value.trim();
+  const btn=document.getElementById('loginBtn');
+  const err=document.getElementById('loginErr');
+  err.textContent='';
+  if(!email){err.textContent='Enter your admin email.';return}
+  if(email!==ADMIN_EMAIL){err.textContent='❌ Not authorized. Admin only.';return}
+  btn.disabled=true;btn.textContent='Sending…';
+  const{error}=await sb.auth.signInWithOtp({
+    email,
+    options:{emailRedirectTo:window.location.href}
+  });
+  if(error){err.textContent='Error: '+error.message;btn.disabled=false;btn.textContent='Send Magic Link 👑';return}
+  btn.style.display='none';
+  document.getElementById('magicSent').style.display='block';
+  document.getElementById('magicSent').innerHTML='<div style='font-size:32px'>📧</div><p style='font-size:15px;color:var(--accent);font-weight:700;margin-top:8px'>Magic link sent to your Gmail!</p><p style='font-size:13px;color:var(--t2);margin-top:6px;line-height:1.6'>1. Open Gmail app<br>2. Find email from Supabase<br>3. Tap the login link<br>4. You are in the admin panel!</p>';
+}
+
+async function adminLogout(){
+  await sb.auth.signOut();
+  location.reload();
+}
+
+// ── DATA ──
+async function refreshData(){
+  const{data:users}=await sb.from('users').select('*').order('id');
+  const{data:msgs}=await sb.from('messages').select('*').order('time',{ascending:false}).limit(500);
+  allUsers=users||[];allMessages=msgs||[];
+  const online=allUsers.filter(u=>u.online).length;
+  document.getElementById('onlineBadge').textContent=online+' online';
+  document.getElementById('totalBadge').textContent=allUsers.length+' users';
+  if(currentPage) renderPage(currentPage);
+  toast('Data refreshed ✓');
+}
+
+// ── NAVIGATION ──
+function showPage(page,el){
+  currentPage=page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const titles={dashboard:'Dashboard',users:'All Users',messages:'All Messages',broadcast:'Broadcast to All Users',reports:'Reports & Analytics'};
+  document.getElementById('pageTitle').textContent=titles[page]||page;
+  renderPage(page);
+}
+
+function renderPage(page){
+  const c=document.getElementById('content');
+  if(page==='dashboard')c.innerHTML=renderDashboard();
+  else if(page==='users')c.innerHTML=renderUsers();
+  else if(page==='messages')c.innerHTML=renderMessages();
+  else if(page==='broadcast')c.innerHTML=renderBroadcast();
+  else if(page==='reports')c.innerHTML=renderReports();
+}
+
+// ── DASHBOARD ──
+function renderDashboard(){
+  const online=allUsers.filter(u=>u.online).length;
+  const today=new Date().toDateString();
+  const todayMsgs=allMessages.filter(m=>new Date(m.time).toDateString()===today).length;
+  const imgMsgs=allMessages.filter(m=>m.image_url).length;
+  const voiceMsgs=allMessages.filter(m=>m.voice_url).length;
+
+  // Recent users
+  const recentUsers=allUsers.slice(-5).reverse();
+  // Recent messages
+  const recentMsgs=allMessages.slice(0,6);
+
+  return`
+  <div class="stats-grid">
+    <div class="stat-card gold"><div class="stat-label">Total Users</div><div class="stat-val">${allUsers.length}</div><div class="stat-sub">Registered accounts</div></div>
+    <div class="stat-card green"><div class="stat-label">Online Now</div><div class="stat-val">${online}</div><div class="stat-sub">Active right now</div></div>
+    <div class="stat-card blue"><div class="stat-label">Total Messages</div><div class="stat-val">${allMessages.length}</div><div class="stat-sub">${todayMsgs} today</div></div>
+    <div class="stat-card red"><div class="stat-label">Media Sent</div><div class="stat-val">${imgMsgs+voiceMsgs}</div><div class="stat-sub">${imgMsgs} images · ${voiceMsgs} voice</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>👥 Recent Users</h3><button class="action-btn btn-view" onclick="showPage('users',null)">View All</button></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>User</th><th>Noor ID</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${recentUsers.map(u=>`
+          <tr>
+            <td><div class="user-cell"><div class="av-sm" style="background:${avC(u.name)}">${ini(u.name)}</div><div><div style="font-weight:600">${esc(u.name)}</div><div style="font-size:11px;color:var(--t3)">${esc(u.email)}</div></div></div></td>
+            <td><span class="code-tag">#${esc(u.user_code)}</span></td>
+            <td>${u.online?'<span class="online-dot"></span>Online':'<span class="offline-dot"></span>Offline'}</td>
+            <td><button class="action-btn btn-view" onclick="viewUserChats('${u.id}','${esc(u.name)}')">View Chats</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>💬 Recent Messages</h3><button class="action-btn btn-view" onclick="showPage('messages',null)">View All</button></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>From</th><th>To</th><th>Message</th><th>Time</th></tr></thead>
+        <tbody>${recentMsgs.map(m=>{
+          const fromU=allUsers.find(u=>u.id===m.from_id);
+          const toU=allUsers.find(u=>u.id===m.to_id);
+          const preview=m.text?(m.text.length>40?m.text.slice(0,40)+'…':m.text):m.image_url?'📷 Image':m.voice_url?'🎤 Voice':'—';
+          return`<tr>
+            <td style="color:var(--accent);font-weight:600;font-size:12px">${esc(fromU?.name||m.from_id.slice(0,8))}</td>
+            <td style="color:var(--t2);font-size:12px">${m.to_id==='AI_BOT'?'🤖 Noor AI':esc(toU?.name||m.to_id.slice(0,8))}</td>
+            <td style="font-size:13px">${esc(preview)}</td>
+            <td style="font-size:11px;color:var(--t3);font-family:var(--mono)">${fmtT(m.time)}</td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── USERS ──
+function renderUsers(filter=''){
+  const list=filter?allUsers.filter(u=>u.name.toLowerCase().includes(filter.toLowerCase())||u.email.toLowerCase().includes(filter.toLowerCase())||u.user_code.includes(filter)):allUsers;
+  return`
+  <div class="search-row">
+    <input class="search-input" placeholder="Search by name, email or Noor ID…" oninput="renderUsersFiltered(this.value)" value="${esc(filter)}">
+  </div>
+  <div class="section">
+    <div class="section-head"><h3>👥 All Users (${list.length})</h3></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>User</th><th>Noor ID</th><th>Status</th><th>Status Text</th><th>Actions</th></tr></thead>
+        <tbody>${list.length?list.map(u=>`
+          <tr>
+            <td><div class="user-cell"><div class="av-sm" style="background:${avC(u.name)}">${ini(u.name)}</div><div><div style="font-weight:600">${esc(u.name)}</div><div style="font-size:11px;color:var(--t3)">${esc(u.email)}</div></div></div></td>
+            <td><span class="code-tag">#${esc(u.user_code)}</span></td>
+            <td>${u.online?'<span class="online-dot"></span><span style="color:var(--accent);font-size:12px">Online</span>':'<span class="offline-dot"></span><span style="color:var(--t3);font-size:12px">Offline</span>'}</td>
+            <td style="font-size:12px;color:var(--t2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.status_text||'—')}</td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="action-btn btn-view" onclick="viewUserChats('${u.id}','${esc(u.name)}')">💬 Chats</button>
+              <button class="action-btn btn-del" onclick="deleteUser('${u.id}','${esc(u.name)}')">🗑 Delete</button>
+            </td>
+          </tr>`).join(''):`<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--t3)">No users found</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderUsersFiltered(v){
+  document.getElementById('content').innerHTML=renderUsers(v);
+}
+
+// ── MESSAGES ──
+function renderMessages(filter=''){
+  const list=filter?allMessages.filter(m=>(m.text||'').toLowerCase().includes(filter.toLowerCase())):allMessages;
+  return`
+  <div class="search-row">
+    <input class="search-input" placeholder="Search message content…" oninput="renderMsgsFiltered(this.value)" value="${esc(filter)}">
+  </div>
+  <div class="section">
+    <div class="section-head"><h3>💬 All Messages (${list.length})</h3></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>From</th><th>To</th><th>Message</th><th>Media</th><th>Seen</th><th>Time</th><th>Action</th></tr></thead>
+        <tbody>${list.length?list.map(m=>{
+          const fromU=allUsers.find(u=>u.id===m.from_id);
+          const toU=allUsers.find(u=>u.id===m.to_id);
+          const preview=m.text?(m.text.length>50?m.text.slice(0,50)+'…':m.text):'—';
+          return`<tr>
+            <td><div class="user-cell"><div class="av-sm" style="background:${avC(fromU?.name||'')};width:26px;height:26px;font-size:9px">${ini(fromU?.name||'?')}</div><span style="font-size:12px;font-weight:600">${esc(fromU?.name||m.from_id.slice(0,8))}</span></div></td>
+            <td style="font-size:12px;color:var(--t2)">${m.to_id==='AI_BOT'?'🤖 AI':esc(toU?.name||m.to_id.slice(0,8))}</td>
+            <td style="font-size:13px;max-width:200px">${esc(preview)}</td>
+            <td style="font-size:16px">${m.image_url?'📷':''}${m.voice_url?'🎤':''}</td>
+            <td>${m.seen?'<span style="color:var(--accent);font-size:12px">✓✓</span>':'<span style="color:var(--t3);font-size:12px">✓</span>'}</td>
+            <td style="font-size:10px;color:var(--t3);font-family:var(--mono);white-space:nowrap">${fmtT(m.time)}</td>
+            <td><button class="action-btn btn-del" onclick="deleteMsg('${m.id}')">🗑</button></td>
+          </tr>`;
+        }).join(''):`<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--t3)">No messages</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderMsgsFiltered(v){document.getElementById('content').innerHTML=renderMessages(v)}
+
+// ── BROADCAST ──
+function renderBroadcast(){
+  const saved=JSON.parse(localStorage.getItem('admin_broadcasts')||'[]');
+  return`
+  <div class="broadcast-box">
+    <h3>📢 Send Status to ALL Users</h3>
+    <p style="font-size:12px;color:var(--t2);margin-bottom:12px">This message will appear as a Status update visible to every single user on Noor Chat — not just your contacts.</p>
+    <textarea id="bcastText" rows="4" placeholder="Write your announcement or status message here… e.g. 'Noor Chat is now available on all devices! 🎉'" style="width:100%;background:var(--panel);border:1.5px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--t1);font-family:var(--font);font-size:14px;outline:none;resize:none;line-height:1.5;transition:border .2s"></textarea>
+    <div class="bcast-btns">
+      <button class="bcast-btn send" onclick="sendBroadcast()">📢 Send to All ${allUsers.length} Users</button>
+      <button class="bcast-btn cancel" onclick="document.getElementById('bcastText').value=''">Clear</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>📋 Past Broadcasts (${saved.length})</h3></div>
+    ${saved.length?`<div class="msg-list">${saved.slice().reverse().map(b=>`
+      <div class="msg-item">
+        <div class="msg-header">
+          <span class="msg-from">👑 Admin Broadcast</span>
+          <span class="msg-time">${fmtT(b.time)}</span>
+        </div>
+        <div class="msg-text">${esc(b.text)}</div>
+        <div style="font-size:11px;color:var(--t3);margin-top:6px">Sent to ${b.userCount} users</div>
+      </div>`).join('')}</div>`:`<div class="empty"><div class="icon">📢</div>No broadcasts yet</div>`}
+  </div>`;
+}
+
+async function sendBroadcast(){
+  const text=document.getElementById('bcastText').value.trim();
+  if(!text){toast('Write a message first!');return}
+  if(!confirm(`Send this status to ALL ${allUsers.length} users?\n\n"${text.slice(0,100)}"`))return;
+
+  // Save to Supabase as a global broadcast message (to_id = 'BROADCAST')
+  const inserts=allUsers.map(u=>({
+    from_id:adminUser.id,
+    to_id:'BROADCAST_'+u.id,
+    text:'📢 Admin: '+text,
+    seen:false,
+    time:Date.now()
+  }));
+  // Insert in batches of 50
+  for(let i=0;i<inserts.length;i+=50){
+    await sb.from('messages').insert(inserts.slice(i,i+50));
+  }
+  // Also save a global broadcast record in localStorage
+  const saved=JSON.parse(localStorage.getItem('admin_broadcasts')||'[]');
+  saved.push({text,time:Date.now(),userCount:allUsers.length});
+  localStorage.setItem('admin_broadcasts',JSON.stringify(saved.slice(-20)));
+
+  // Save to a global_status table (for the app to read)
+  await sb.from('messages').insert({from_id:adminUser.id,to_id:'GLOBAL_STATUS',text,seen:false,time:Date.now()});
+
+  toast(`✅ Broadcast sent to ${allUsers.length} users!`);
+  document.getElementById('bcastText').value='';
+  renderPage('broadcast');
+}
+
+// ── REPORTS ──
+function renderReports(){
+  const byUser={};
+  allMessages.forEach(m=>{byUser[m.from_id]=(byUser[m.from_id]||0)+1});
+  const topUsers=Object.entries(byUser).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([id,count])=>{
+    const u=allUsers.find(u=>u.id===id);
+    return{name:u?.name||id.slice(0,8),count,email:u?.email||'—',code:u?.user_code||'—'};
+  });
+  const today=new Date().toDateString();
+  const msgsByDay={};
+  allMessages.forEach(m=>{const d=new Date(m.time).toDateString();msgsByDay[d]=(msgsByDay[d]||0)+1});
+  const imgCount=allMessages.filter(m=>m.image_url).length;
+  const voiceCount=allMessages.filter(m=>m.voice_url).length;
+  const textCount=allMessages.filter(m=>m.text&&!m.image_url&&!m.voice_url).length;
+  const aiMsgs=allMessages.filter(m=>m.to_id==='AI_BOT').length;
+  const seenPct=allMessages.length?Math.round(allMessages.filter(m=>m.seen).length/allMessages.length*100):0;
+
+  return`
+  <div class="stats-grid">
+    <div class="stat-card gold"><div class="stat-label">Text Messages</div><div class="stat-val">${textCount}</div><div class="stat-sub">${Math.round(textCount/Math.max(allMessages.length,1)*100)}% of all</div></div>
+    <div class="stat-card blue"><div class="stat-label">Images Sent</div><div class="stat-val">${imgCount}</div><div class="stat-sub">Photo messages</div></div>
+    <div class="stat-card green"><div class="stat-label">Voice Messages</div><div class="stat-val">${voiceCount}</div><div class="stat-sub">Audio clips</div></div>
+    <div class="stat-card red"><div class="stat-label">AI Chats</div><div class="stat-val">${aiMsgs}</div><div class="stat-sub">Messages to Noor AI</div></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card green"><div class="stat-label">Read Rate</div><div class="stat-val">${seenPct}%</div><div class="stat-sub">Messages seen</div></div>
+    <div class="stat-card gold"><div class="stat-label">Today's Messages</div><div class="stat-val">${msgsByDay[today]||0}</div><div class="stat-sub">Sent today</div></div>
+    <div class="stat-card blue"><div class="stat-label">Avg Msgs/User</div><div class="stat-val">${allUsers.length?Math.round(allMessages.length/allUsers.length):0}</div><div class="stat-sub">Per registered user</div></div>
+    <div class="stat-card red"><div class="stat-label">Offline Users</div><div class="stat-val">${allUsers.filter(u=>!u.online).length}</div><div class="stat-sub">Currently away</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>🏆 Most Active Users</h3></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>#</th><th>User</th><th>Noor ID</th><th>Messages Sent</th></tr></thead>
+        <tbody>${topUsers.map((u,i)=>`
+          <tr>
+            <td style="color:${i===0?'var(--gold)':i===1?'var(--t2)':i===2?'#cd7f32':'var(--t3)'};font-weight:700;font-size:14px">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+            <td><div class="user-cell"><div class="av-sm" style="background:${avC(u.name)}">${ini(u.name)}</div><div><div style="font-weight:600">${esc(u.name)}</div><div style="font-size:11px;color:var(--t3)">${esc(u.email)}</div></div></div></td>
+            <td><span class="code-tag">#${esc(u.code)}</span></td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div style="width:${Math.min(u.count/Math.max(topUsers[0]?.count,1)*120,120)}px;height:6px;background:var(--accent);border-radius:3px"></div><span style="font-weight:700;color:var(--accent)">${u.count}</span></div></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── VIEW USER CHATS ──
+async function viewUserChats(userId, name){
+  document.getElementById('chatModalTitle').textContent='💬 '+name+' — All Chats';
+  document.getElementById('chatModalBody').innerHTML='<div class="empty"><div class="icon">⏳</div>Loading…</div>';
+  document.getElementById('chatModal').style.display='flex';
+
+  const{data:msgs}=await sb.from('messages')
+    .select('*')
+    .or(`from_id.eq.${userId},to_id.eq.${userId}`)
+    .order('time',{ascending:false});
+
+  if(!msgs||!msgs.length){
+    document.getElementById('chatModalBody').innerHTML='<div class="empty"><div class="icon">💬</div>No messages yet</div>';
+    return;
+  }
+
+  const html=msgs.map(m=>{
+    const fromU=allUsers.find(u=>u.id===m.from_id);
+    const toU=allUsers.find(u=>u.id===m.to_id);
+    const preview=m.text||'';
+    return`<div class="msg-item">
+      <div class="msg-header">
+        <div>
+          <span class="msg-from">${esc(fromU?.name||m.from_id.slice(0,8))}</span>
+          <span class="msg-to"> → ${m.to_id==='AI_BOT'?'🤖 Noor AI':esc(toU?.name||m.to_id.slice(0,8))}</span>
+        </div>
+        <span class="msg-time">${fmtT(m.time)}</span>
+      </div>
+      ${preview?`<div class="msg-text">${esc(preview)}</div>`:''}
+      ${m.image_url?`<div class="msg-media">📷 <a href="${m.image_url}" target="_blank" style="color:var(--info)">View Image</a></div>`:''}
+      ${m.voice_url?`<div class="msg-media">🎤 <a href="${m.voice_url}" target="_blank" style="color:var(--info)">Play Voice</a></div>`:''}
+      <div style="font-size:10px;color:var(--t3);margin-top:4px">${m.seen?'✓✓ Seen':'✓ Sent'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('chatModalBody').innerHTML=html;
+}
+
+// ── DELETE ──
+async function deleteUser(id, name){
+  if(!confirm(`Delete user "${name}"?\nThis will NOT delete their messages.`))return;
+  const{error}=await sb.from('users').delete().eq('id',id);
+  if(error){toast('Error: '+error.message);return}
+  toast('User '+name+' deleted');
+  await refreshData();
+}
+
+async function deleteMsg(id){
+  if(!confirm('Delete this message?'))return;
+  const{error}=await sb.from('messages').delete().eq('id',id);
+  if(error){toast('Error: '+error.message);return}
+  toast('Message deleted');
+  aw
